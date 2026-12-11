@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autoanálisis personal · Rueda, DAFO y ventana de Johari</title>
+<meta name="description" content="Tres herramientas de autoanálisis: rueda de la vida, constructor de DAFO personal y ventana de Johari.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- Tokens ---------- */
+:root{
+  --ink:#000;
+  --paper:#FFFBF2;
+  --yellow:#FFD21F;
+  --pink:#FF4F87;
+  --purple:#7B61FF;
+  --green:#3FAE7A;
+  --orange:#E8A030;
+  --blue:#3B9FE8;
+  --red:#D8323F;
+  --grey:#6B7280;
+  --muted:#374151;
+  --radius:16px;
+  --border:3px solid var(--ink);
+  --shadow:5px 5px 0 var(--ink);
+  --head:"Archivo Black","Arial Black",system-ui,sans-serif;
+  --body:"Space Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+
+/* ---------- Base ---------- */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--body);color:var(--ink);background:var(--yellow);min-height:100vh;padding:20px 12px 40px;position:relative;overflow-x:hidden}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+.deco{position:fixed;pointer-events:none;z-index:0}
+.deco.pink{width:280px;height:280px;border-radius:50%;background:var(--pink);left:-140px;top:120px}
+.deco.purple{width:50vw;height:40vh;background:var(--purple);right:-10vw;bottom:-6vh;transform:skewY(-6deg)}
+[hidden]{display:none !important}
+
+.app{position:relative;z-index:1;max-width:1040px;margin:0 auto;background:var(--paper);border:var(--border);border-radius:26px;box-shadow:12px 12px 0 var(--ink);padding:18px clamp(14px,3vw,28px) 28px}
+header h1{font-family:var(--head);font-weight:400;font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.05;margin:6px 0 4px}
+header p{margin:0 0 16px;max-width:64ch;line-height:1.45}
+
+/* ---------- Tabs ---------- */
+.tabs{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 20px}
+.tab{font-family:var(--head);font-size:1rem;min-height:50px;padding:10px 20px;border:var(--border);border-radius:999px;background:#fff;box-shadow:4px 4px 0 var(--ink);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--yellow);transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.panel{animation:fade .3s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ---------- Shared components ---------- */
+.card{background:#fff;border:var(--border);border-radius:18px;box-shadow:6px 6px 0 var(--ink);padding:16px;margin:0 0 18px}
+.card h2{font-family:var(--head);font-weight:400;font-size:1.2rem;margin:0 0 8px}
+.card p{margin:0 0 10px;line-height:1.45}
+.card ol,.card ul{margin:0;padding-left:20px;line-height:1.5}
+.sec-title{font-family:var(--head);font-weight:400;font-size:1.3rem;margin:18px 0 10px}
+.muted{color:var(--muted)}
+.hint{font-size:.88rem;color:var(--muted);margin:6px 0 0;line-height:1.4}
+.status{min-height:1.4em;font-weight:700;margin:8px 0 0}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:9px 18px;border:var(--border);border-radius:999px;background:var(--pink);color:var(--ink);font-family:var(--head);font-size:.95rem;box-shadow:4px 4px 0 var(--ink);cursor:pointer;white-space:nowrap}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn.alt{background:#fff}
+.btn.green{background:var(--green)}
+.btn.blue{background:var(--blue)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+
+.field{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-family:var(--head);font-size:.95rem}
+.field input{width:96px;min-height:44px;border:var(--border);border-radius:12px;padding:6px 10px;background:#fff}
+.addrow{display:flex;gap:8px}
+.addrow input{flex:1;min-width:0;min-height:44px;border:var(--border);border-radius:12px;padding:8px 12px;background:#fff}
+.addrow .btn{min-width:54px;padding:8px 14px}
+
+/* two-column layout; the aside sticks while the main column scrolls */
+.split{display:grid;grid-template-columns:1fr;gap:18px;align-items:start}
+@media(min-width:880px){
+  .split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .split .aside{position:sticky;top:16px}
+}
+
+/* ---------- Rueda de la vida ---------- */
+.wheel-box{background:#fff;border:var(--border);border-radius:20px;box-shadow:var(--shadow);padding:10px}
+.wheel-box svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.9rem;margin:10px 4px 0}
+.legend i{display:inline-block;width:16px;height:16px;border:2px solid var(--ink);border-radius:4px;vertical-align:-3px;margin-right:6px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:0 0 14px}
+.kpi{border:var(--border);border-radius:16px;padding:10px 12px;background:#fff;box-shadow:4px 4px 0 var(--ink)}
+.kpi b{display:block;font-family:var(--head);font-weight:400;font-size:.78rem;color:var(--muted);letter-spacing:.5px;text-transform:uppercase}
+.kpi span{font-family:var(--head);font-size:1.45rem}
+.kpi.total{background:var(--orange)}
+.area{border:var(--border);border-radius:16px;padding:12px 14px;margin:0 0 12px;background:#fff;box-shadow:4px 4px 0 var(--ink)}
+.area-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.area-head h3{font-family:var(--head);font-weight:400;font-size:1.05rem;margin:0;display:flex;align-items:center;gap:8px}
+.dot{width:16px;height:16px;border:2px solid var(--ink);border-radius:50%;display:inline-block;flex:0 0 auto}
+.score{font-family:var(--head);font-size:1.15rem;background:var(--yellow);border:2px solid var(--ink);border-radius:999px;padding:2px 12px;min-width:56px;text-align:center}
+.area input[type=range]{width:100%;accent-color:var(--purple);margin:10px 0 4px;height:28px}
+.area .q{font-size:.92rem;color:var(--muted);margin:4px 0 8px;line-height:1.4}
+.area textarea{width:100%;min-height:52px;border:2px solid var(--ink);border-radius:10px;padding:8px 10px;resize:vertical;background:#fff}
+
+/* ---------- DAFO ---------- */
+.quads{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:640px){.quads{grid-template-columns:1fr 1fr}}
+.quad{border:var(--border);border-radius:20px;background:#fff;box-shadow:6px 6px 0 var(--ink);overflow:hidden}
+.quad-head{padding:12px 14px;border-bottom:var(--border)}
+.quad-head h2{font-family:var(--head);font-weight:400;font-size:1.15rem;margin:0}
+.quad-head p{margin:4px 0 0;font-size:.88rem;line-height:1.35}
+.quad-body{padding:12px 14px 14px}
+.quad-body .addrow{margin-bottom:10px}
+.items{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.items li{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;border:2px solid var(--ink);border-radius:12px;padding:8px 10px;background:var(--paper);line-height:1.35}
+.items li span{flex:1;overflow-wrap:anywhere}
+.x{flex:0 0 auto;width:32px;height:32px;border:2px solid var(--ink);border-radius:9px;background:#fff;cursor:pointer;font-family:var(--head);box-shadow:2px 2px 0 var(--ink)}
+.empty{font-style:italic;color:#4b5563;margin:0}
+.cross-grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:640px){.cross-grid{grid-template-columns:1fr 1fr}}
+.cross-item{border:var(--border);border-radius:16px;padding:12px 14px;background:#fff;box-shadow:4px 4px 0 var(--ink)}
+.cross-item h3{font-family:var(--head);font-weight:400;font-size:1rem;margin:0 0 4px}
+.cross-item p{font-size:.9rem;margin:0 0 8px;line-height:1.35}
+.cross-item textarea{width:100%;min-height:64px;border:2px solid var(--ink);border-radius:10px;padding:8px 10px;resize:vertical;background:#fff}
+
+/* ---------- Ventana de Johari ---------- */
+.jlist{display:grid;grid-template-columns:1fr;gap:8px}
+.jrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 10px;border:2px solid var(--ink);border-radius:12px;background:#fff;padding:8px 10px}
+.jrow .nm{flex:1 1 130px;min-width:0;font-weight:700;overflow-wrap:break-word}
+.jrow .ctl{display:flex;align-items:center;gap:6px;flex:0 0 auto;flex-wrap:wrap;justify-content:flex-end}
+.tg{min-height:38px;padding:4px 12px;border:2px solid var(--ink);border-radius:999px;background:#fff;font-family:var(--head);font-size:.8rem;cursor:pointer;box-shadow:2px 2px 0 var(--ink);white-space:nowrap}
+.tg[aria-pressed="true"]{background:var(--yellow)}
+.step{display:flex;align-items:center;gap:4px;font-size:.82rem}
+.step button{width:34px;height:34px;border:2px solid var(--ink);border-radius:9px;background:#fff;font-family:var(--head);cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+.step span{min-width:64px;text-align:center}
+.del{width:34px;height:34px;border:2px solid var(--ink);border-radius:9px;background:#fff;cursor:pointer;font-family:var(--head);box-shadow:2px 2px 0 var(--ink)}
+
+.jgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.jq{border:var(--border);border-radius:18px;box-shadow:4px 4px 0 var(--ink);padding:12px;min-height:150px;display:flex;flex-direction:column;gap:6px}
+.jq h3{font-family:var(--head);font-weight:400;font-size:.98rem;margin:0}
+.jq small{font-size:.8rem;line-height:1.3}
+.jq ul{margin:2px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.jq li{border:2px solid var(--ink);border-radius:999px;padding:2px 9px;background:#fff;font-size:.86rem;font-weight:600}
+.jq li em{font-style:normal;font-family:var(--head);font-size:.74rem;margin-left:4px}
+.jq textarea{width:100%;min-height:64px;border:2px solid var(--ink);border-radius:10px;padding:6px 8px;resize:vertical;background:#fff;margin-top:auto}
+.jq.libre{background:#CDEFDD}
+.jq.ciega{background:#D6EBFC}
+.jq.oculta{background:#E4DCFF}
+.jq.desc{background:#E5E7EB}
+@media(max-width:420px){.jgrid{grid-template-columns:1fr}}
+
+/* ---------- Print ---------- */
+@media print{
+  body{background:#fff;padding:0}
+  .deco,.tabs,.no-print{display:none !important}
+  .app{box-shadow:none;border:0;padding:0;max-width:none}
+  .panel{animation:none}
+  .card,.area,.quad,.cross-item,.wheel-box,.jq,.kpi{box-shadow:none}
+  .split .aside{position:static}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+<div class="deco pink" aria-hidden="true"></div>
+<div class="deco purple" aria-hidden="true"></div>
+
+<main class="app">
+  <header>
+    <h1>Autoanálisis personal</h1>
+    <p>Tres herramientas para mirar tu momento: la rueda de la vida para ver el equilibrio entre áreas, un DAFO para ordenar fortalezas, debilidades, oportunidades y amenazas, y la ventana de Johari para comparar cómo te ves con cómo te ven los demás.</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Herramientas">
+    <button class="tab" role="tab" id="tab-rueda" aria-controls="panel-rueda" aria-selected="true">1 · Rueda de la vida</button>
+    <button class="tab" role="tab" id="tab-dafo" aria-controls="panel-dafo" aria-selected="false" tabindex="-1">2 · Constructor DAFO</button>
+    <button class="tab" role="tab" id="tab-johari" aria-controls="panel-johari" aria-selected="false" tabindex="-1">3 · Ventana de Johari</button>
+  </nav>
+
+  <!-- ==================== 1 · RUEDA DE LA VIDA ==================== -->
+  <section class="panel" id="panel-rueda" role="tabpanel" aria-labelledby="tab-rueda">
+    <div class="card">
+      <h2>Cómo usarla</h2>
+      <ol class="muted">
+        <li>Puntúa cada área de tu vida del 1 al 10, donde 10 es lo máximo.</li>
+        <li>Observa la forma que dibuja la rueda. Si se parece a un círculo, hay equilibrio; si tiene picos y valles, hay áreas que piden atención.</li>
+        <li>Lee las preguntas de reflexión y elige por dónde empezar. No tiene por qué ser la puntuación más baja, porque las áreas se influyen entre sí.</li>
+        <li>Guarda la medición y repite el ejercicio más adelante para comparar.</li>
+      </ol>
+    </div>
+
+    <div class="split">
+      <div>
+        <div class="wheel-box" aria-live="polite">
+          <svg id="wheel" viewBox="-120 -20 640 440" role="img" aria-label="Gráfico de la rueda de la vida"></svg>
+        </div>
+        <div class="legend">
+          <span><i style="background:rgba(123,97,255,.35)"></i>Medición actual</span>
+          <span id="legendPrev" hidden><i style="border-style:dashed;background:transparent"></i>Medición guardada</span>
+        </div>
+      </div>
+
+      <div class="aside">
+        <div class="kpis">
+          <div class="kpi"><b>Media</b><span id="avg">-</span></div>
+          <div class="kpi total"><b>Equilibrio</b><span id="balance">-</span></div>
+        </div>
+        <div class="card">
+          <h2>Por dónde empezar</h2>
+          <ol id="prio" class="muted"></ol>
+        </div>
+        <div class="toolbar no-print">
+          <button class="btn green" id="btnSave" type="button">Guardar medición</button>
+          <button class="btn alt" id="btnReset" type="button">Reiniciar</button>
+          <button class="btn blue" id="btnPrint" type="button">Imprimir</button>
+        </div>
+        <p class="status" id="rstatus" role="status"></p>
+      </div>
+    </div>
+
+    <h2 class="sec-title">Tus áreas</h2>
+    <div id="areas"></div>
+  </section>
+
+  <!-- ==================== 2 · CONSTRUCTOR DAFO ==================== -->
+  <section class="panel" id="panel-dafo" role="tabpanel" aria-labelledby="tab-dafo" hidden>
+    <div class="card">
+      <h2>Qué es el DAFO personal</h2>
+      <p>Ordena lo que depende de ti (fortalezas y debilidades) y lo que depende del entorno (oportunidades y amenazas). Escribe una idea y pulsa Enter para añadirla. Al final, cruza los cuatro cuadrantes para pensar en estrategias.</p>
+    </div>
+
+    <div class="toolbar no-print">
+      <button class="btn blue" id="btnExportDafo" type="button">Descargar .txt</button>
+      <button class="btn alt" id="btnPrintDafo" type="button">Imprimir</button>
+      <button class="btn alt" id="btnClearDafo" type="button">Vaciar todo</button>
+    </div>
+    <p class="status" id="dstatus" role="status"></p>
+
+    <div class="quads" id="quads"></div>
+
+    <h2 class="sec-title">Cruces estratégicos</h2>
+    <div class="cross-grid" id="cross"></div>
+  </section>
+
+  <!-- ==================== 3 · VENTANA DE JOHARI ==================== -->
+  <section class="panel" id="panel-johari" role="tabpanel" aria-labelledby="tab-johari" hidden>
+    <div class="card">
+      <h2>Qué es la ventana de Johari</h2>
+      <p>Es un modelo creado en 1955 por Joseph Luft y Harry Ingham. Reparte lo que sabes de ti y lo que saben los demás en cuatro áreas, según quién lo conoce.</p>
+      <ol class="muted">
+        <li>Marca los rasgos que te describen. La lista es de partida: puedes añadir rasgos propios.</li>
+        <li>Pide a varias personas de confianza que marquen los rasgos que, según ellas, te describen. Anota cuántas personas han marcado cada rasgo con el contador.</li>
+        <li>Los rasgos que marcas tú y también otros caen en el área libre. Los que solo marcan los demás, en el área ciega. Los que solo marcas tú, en el área oculta. Lo que nadie ha señalado, en el área desconocida.</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <label class="field">¿Cuántas personas han respondido?
+        <input type="number" id="jn" min="1" max="50" value="3">
+      </label>
+      <p class="hint">Cuando dos o tres personas coinciden en un rasgo, suele haber algo de verdad en él.</p>
+    </div>
+
+    <div class="split">
+      <div>
+        <h2 class="sec-title" style="margin-top:0">Rasgos</h2>
+        <div class="jlist" id="jlist"></div>
+        <form id="jadd" class="addrow no-print" style="margin-top:12px">
+          <input type="text" id="jnew" maxlength="40" placeholder="Añade un rasgo propio" aria-label="Añadir un rasgo">
+          <button class="btn" type="submit">+</button>
+        </form>
+        <div class="toolbar no-print" style="margin:12px 0 0">
+          <button class="btn alt" id="jreset" type="button">Borrar respuestas</button>
+          <button class="btn blue" id="jexport" type="button">Descargar .txt</button>
+          <button class="btn alt" id="jprint" type="button">Imprimir</button>
+        </div>
+        <p class="status" id="jstatus" role="status"></p>
+      </div>
+
+      <div class="aside">
+        <h2 class="sec-title" style="margin-top:0">Tu ventana</h2>
+        <div class="jgrid" id="jgrid"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <h2>Cómo reducir cada área</h2>
+      <ul class="muted">
+        <li><b>Ciega:</b> pedir feedback a personas de confianza la reduce.</li>
+        <li><b>Oculta:</b> compartir más información sobre ti la reduce.</li>
+        <li><b>Desconocida:</b> probar cosas nuevas y reflexionar sobre ellas la reduce. Esta área no se llena solo con este ejercicio.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+"use strict";
+
+/* ================= UTILIDADES ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+function flash(el, msg){
+  el.textContent = msg;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 2600);
+}
+function store(key, value){ try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch(_){ return false; } }
+function load(key, fallback){ try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; } catch(_){ return fallback; } }
+function downloadTxt(name, lines){
+  const blob = new Blob(['﻿' + lines.join('\n')], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ================= PESTAÑAS ================= */
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+function selectTab(tab, focus){
+  tabs.forEach(t => {
+    const on = t === tab;
+    t.setAttribute('aria-selected', on ? 'true' : 'false');
+    t.tabIndex = on ? 0 : -1;
+    $(t.getAttribute('aria-controls')).hidden = !on;
+  });
+  if (focus) tab.focus();
+}
+tabs.forEach(t => {
+  t.addEventListener('click', () => selectTab(t, false));
+  t.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const i = tabs.indexOf(t);
+    selectTab(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length], true);
+    e.preventDefault();
+  });
+});
+
+/* ================= 1 · RUEDA DE LA VIDA ================= */
+const AREAS = [
+  {id:'salud',      n:'Salud',                c:'#3FAE7A', q:'¿Me siento con energía o más bien cansado/a la mayor parte del tiempo?'},
+  {id:'dinero',     n:'Finanzas y economía',  c:'#E8A030', q:'¿El dinero me llega a final de mes sin estrés constante?'},
+  {id:'trabajo',    n:'Trabajo o estudios',   c:'#3B9FE8', q:'¿Lo que hago a diario tiene sentido para mí y me hace crecer?'},
+  {id:'ocio',       n:'Diversión y ocio',     c:'#FF4F87', q:'¿Dedico tiempo a desconectar y a hacer cosas que disfruto?'},
+  {id:'pareja',     n:'Relaciones de pareja', c:'#7B61FF', q:'¿Mi relación de pareja suma a mi vida? (Si no tengo pareja, ¿mi vida afectiva me satisface?)'},
+  {id:'desarrollo', n:'Desarrollo personal',  c:'#D8323F', q:'¿Siento que estoy aprendiendo y creciendo como persona?'},
+  {id:'familia',    n:'Familia y amigos',     c:'#6B7280', q:'¿Tengo buena relación con mi familia y comparto tiempo con amistades de verdad?'}
+];
+const N = AREAS.length, R = 150, CX = 200;
+const RUEDA_KEY = 'rueda-vida-v1', NOTAS_KEY = 'rueda-notas-v1';
+const scores = {};
+AREAS.forEach(a => scores[a.id] = 5);
+let saved = load(RUEDA_KEY, null);
+const cur = load('rueda-actual-v1', null);
+if (cur) AREAS.forEach(a => { if (cur[a.id]) scores[a.id] = clamp(Number(cur[a.id]) || 5, 1, 10); });
+const persistCurrent = () => store('rueda-actual-v1', scores);
+
+function pt(i, v){
+  const ang = (-90 + i * 360 / N) * Math.PI / 180;
+  const r = (v / 10) * R;
+  return [CX + r * Math.cos(ang), CX + r * Math.sin(ang)];
+}
+function polyOf(vals){ return AREAS.map((a,i) => pt(i, vals[a.id]).map(x => x.toFixed(1)).join(',')).join(' '); }
+
+function drawWheel(){
+  let s = '';
+  for (let k = 2; k <= 10; k += 2){
+    s += '<circle cx="'+CX+'" cy="'+CX+'" r="'+((k/10)*R)+'" fill="'+(k===10?'#FFFBF2':'none')+'" stroke="#000" stroke-width="'+(k===10?2.5:1.2)+'" '+(k===10?'':'stroke-dasharray="4 4" ')+'opacity=".7"/>';
+  }
+  AREAS.forEach((a,i) => {
+    const [x,y] = pt(i, 10);
+    s += '<line x1="'+CX+'" y1="'+CX+'" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="#000" stroke-width="1.2" opacity=".5"/>';
+    const [lx,ly] = pt(i, 11.8);
+    const anchor = lx < CX - 6 ? 'end' : (lx > CX + 6 ? 'start' : 'middle');
+    s += '<text x="'+lx.toFixed(1)+'" y="'+(ly+4).toFixed(1)+'" text-anchor="'+anchor+'" font-family="Space Grotesk, system-ui, sans-serif" font-weight="700" font-size="13" fill="#000">'+esc(a.n)+'</text>';
+  });
+  if (saved && saved.values) s += '<polygon points="'+polyOf(saved.values)+'" fill="none" stroke="#000" stroke-width="2.5" stroke-dasharray="7 5"/>';
+  s += '<polygon points="'+polyOf(scores)+'" fill="rgba(123,97,255,.38)" stroke="#000" stroke-width="3" stroke-linejoin="round"/>';
+  AREAS.forEach((a,i) => {
+    const [x,y] = pt(i, scores[a.id]);
+    s += '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="6" fill="'+a.c+'" stroke="#000" stroke-width="2.5"/>';
+  });
+  $('wheel').innerHTML = s;
+  $('legendPrev').hidden = !(saved && saved.values);
+}
+
+function updateSummary(){
+  const vals = AREAS.map(a => scores[a.id]);
+  const avg = vals.reduce((x,y) => x+y, 0) / N;
+  const min = Math.min(...vals), max = Math.max(...vals), spread = max - min;
+  $('avg').textContent = avg.toFixed(1) + ' / 10';
+  $('balance').textContent = spread <= 2 ? 'Alto' : spread <= 4 ? 'Medio' : 'Irregular';
+  const low = AREAS.filter(a => scores[a.id] <= min + 1).sort((a,b) => scores[a.id] - scores[b.id]).slice(0,3);
+  const ol = $('prio');
+  ol.innerHTML = low.map(a => '<li>' + esc(a.n) + ' (' + scores[a.id] + '/10)</li>').join('') +
+    '<li>' + (spread <= 2
+      ? 'Tu rueda está bastante equilibrada: busca mantener el ritmo en cada área.'
+      : 'Antes de actuar, mira qué áreas se influyen entre sí: mejorar una puede ayudar a otra.') + '</li>';
+}
+
+function buildAreas(){
+  const notes = load(NOTAS_KEY, {});
+  $('areas').innerHTML = AREAS.map(a => `
+    <div class="area">
+      <div class="area-head">
+        <h3><span class="dot" style="background:${a.c}"></span>${esc(a.n)}</h3>
+        <span class="score" id="sc-${a.id}">${scores[a.id]}</span>
+      </div>
+      <input type="range" min="1" max="10" step="1" value="${scores[a.id]}" data-area="${a.id}" aria-label="Puntuación de ${esc(a.n)}">
+      <p class="q">${esc(a.q)}</p>
+      <textarea data-note="${a.id}" placeholder="Anota una idea o una acción para esta área" aria-label="Notas de ${esc(a.n)}">${esc(notes[a.id] || '')}</textarea>
+    </div>`).join('');
+}
+
+$('areas').addEventListener('input', e => {
+  const t = e.target;
+  if (t.matches('input[type=range]')){
+    const id = t.dataset.area;
+    scores[id] = Number(t.value);
+    $('sc-' + id).textContent = scores[id];
+    persistCurrent();
+    drawWheel(); updateSummary();
+  } else if (t.matches('textarea[data-note]')){
+    const notes = {};
+    document.querySelectorAll('textarea[data-note]').forEach(x => notes[x.dataset.note] = x.value);
+    store(NOTAS_KEY, notes);
+  }
+});
+
+$('btnSave').addEventListener('click', () => {
+  saved = {date: new Date().toISOString().slice(0,10), values: {...scores}};
+  if (store(RUEDA_KEY, saved)){
+    drawWheel();
+    flash($('rstatus'), 'Medición guardada. La línea discontinua mostrará esta medición la próxima vez.');
+  } else flash($('rstatus'), 'No se ha podido guardar en este navegador.');
+});
+$('btnReset').addEventListener('click', () => {
+  AREAS.forEach(a => {
+    scores[a.id] = 5;
+    document.querySelector('input[data-area="'+a.id+'"]').value = 5;
+    $('sc-' + a.id).textContent = 5;
+  });
+  persistCurrent();
+  drawWheel(); updateSummary();
+});
+$('btnPrint').addEventListener('click', () => window.print());
+
+/* ================= 2 · DAFO ================= */
+const DAFO_KEY = 'dafo-personal-v1';
+const QUADS = [
+  {k:'F', n:'Fortalezas',    sub:'Lo que se me da bien (interno, positivo)',               c:'#CDEFDD', ph:'Ej.: me organizo bien con los plazos'},
+  {k:'D', n:'Debilidades',   sub:'Lo que debo mejorar (interno, negativo)',                c:'#FCEFD6', ph:'Ej.: me cuesta hablar en público'},
+  {k:'O', n:'Oportunidades', sub:'Ayudas o ventajas del entorno (externo, positivo)',      c:'#D6EBFC', ph:'Ej.: hay ofertas de prácticas en mi zona'},
+  {k:'A', n:'Amenazas',      sub:'Obstáculos o dificultades externas (externo, negativo)', c:'#FBE4E6', ph:'Ej.: el transporte público es escaso'}
+];
+const CROSS = [
+  {k:'FO', n:'FO · Usar fortalezas para aprovechar oportunidades', q:'¿Qué fortaleza puedo poner al servicio de una oportunidad concreta?'},
+  {k:'DO', n:'DO · Superar debilidades aprovechando oportunidades', q:'¿Qué ayuda del entorno me permite mejorar una debilidad?'},
+  {k:'FA', n:'FA · Usar fortalezas para reducir amenazas',          q:'¿Qué fortaleza me protege frente a una amenaza?'},
+  {k:'DA', n:'DA · Minimizar debilidades y evitar amenazas',        q:'¿Qué debilidad me hace más vulnerable y cómo la reduzco?'}
+];
+let dafo = Object.assign({F:[], D:[], O:[], A:[], cross:{FO:'', DO:'', FA:'', DA:''}}, load(DAFO_KEY, {}));
+const saveDafo = () => store(DAFO_KEY, dafo);
+
+function renderQuad(k){
+  const ul = document.querySelector('ul[data-list="'+k+'"]');
+  if (!dafo[k].length){ ul.innerHTML = '<li class="empty" style="border:0;background:none;padding:0">Todavía no hay ideas en este cuadrante.</li>'; return; }
+  ul.innerHTML = dafo[k].map((t,i) =>
+    '<li><span>' + esc(t) + '</span><button class="x" type="button" data-del="'+k+'" data-i="'+i+'" aria-label="Quitar: '+esc(t)+'">×</button></li>'
+  ).join('');
+}
+
+function buildDafo(){
+  $('quads').innerHTML = QUADS.map(q => `
+    <div class="quad">
+      <div class="quad-head" style="background:${q.c}">
+        <h2>${q.n}</h2><p>${esc(q.sub)}</p>
+      </div>
+      <div class="quad-body">
+        <form class="addrow" data-add="${q.k}">
+          <input type="text" maxlength="160" placeholder="${esc(q.ph)}" aria-label="Añadir a ${q.n}">
+          <button class="btn" type="submit">+</button>
+        </form>
+        <ul class="items" data-list="${q.k}"></ul>
+      </div>
+    </div>`).join('');
+  QUADS.forEach(q => renderQuad(q.k));
+
+  $('cross').innerHTML = CROSS.map(c => `
+    <div class="cross-item">
+      <h3>${esc(c.n)}</h3><p>${esc(c.q)}</p>
+      <textarea data-cross="${c.k}" aria-label="${esc(c.n)}">${esc(dafo.cross[c.k] || '')}</textarea>
+    </div>`).join('');
+}
+
+$('quads').addEventListener('submit', e => {
+  const form = e.target.closest('form[data-add]');
+  if (!form) return;
+  e.preventDefault();
+  const k = form.dataset.add, input = form.querySelector('input');
+  const v = input.value.trim();
+  if (!v) return;
+  dafo[k].push(v); input.value = ''; saveDafo(); renderQuad(k); input.focus();
+});
+$('quads').addEventListener('click', e => {
+  const b = e.target.closest('button[data-del]');
+  if (!b) return;
+  const k = b.dataset.del, i = Number(b.dataset.i);
+  dafo[k].splice(i, 1); saveDafo(); renderQuad(k);
+});
+$('cross').addEventListener('input', e => {
+  const k = e.target.dataset.cross;
+  if (!k) return;
+  dafo.cross[k] = e.target.value; saveDafo();
+});
+
+function dafoLines(){
+  const L = ['DAFO PERSONAL', ''];
+  QUADS.forEach(q => {
+    L.push(q.n.toUpperCase() + ' (' + q.sub + ')');
+    if (!dafo[q.k].length) L.push('  - (sin ideas)');
+    dafo[q.k].forEach(t => L.push('  - ' + t));
+    L.push('');
+  });
+  L.push('CRUCES ESTRATÉGICOS');
+  CROSS.forEach(c => { L.push(c.n, '  ' + (dafo.cross[c.k] || '(sin escribir)'), ''); });
+  return L;
+}
+
+$('btnExportDafo').addEventListener('click', () => {
+  downloadTxt('dafo_personal.txt', dafoLines());
+  flash($('dstatus'), 'Archivo de texto descargado.');
+});
+$('btnPrintDafo').addEventListener('click', () => window.print());
+$('btnClearDafo').addEventListener('click', () => {
+  if (!confirm('¿Vaciar todo el DAFO?')) return;
+  dafo = {F:[], D:[], O:[], A:[], cross:{FO:'', DO:'', FA:'', DA:''}};
+  saveDafo(); buildDafo();
+  flash($('dstatus'), 'DAFO vaciado.');
+});
+
+/* ================= 3 · VENTANA DE JOHARI ================= */
+const JOHARI_KEY = 'johari-v1';
+const ADJ_BASE = ['Abierto/a','Amable','Analítico/a','Animoso/a','Atento/a','Auténtico/a','Cálido/a','Creativo/a','Curioso/a','Decidido/a','Detallista','Empático/a','Entusiasta','Fiable','Generoso/a','Honesto/a','Humilde','Impaciente','Independiente','Intuitivo/a','Ordenado/a','Paciente','Perfeccionista','Reservado/a','Responsable','Sensible','Sincero/a','Tímido/a','Tolerante','Trabajador/a'];
+let J = Object.assign({n:3, self:{}, others:{}, custom:[], notas:''}, load(JOHARI_KEY, {}));
+const saveJ = () => store(JOHARI_KEY, J);
+const allAdj = () => ADJ_BASE.concat(J.custom);
+const cap = v => clamp(v, 0, J.n);
+
+function rowHTML(a, custom){
+  const on = !!J.self[a];
+  const o = cap(J.others[a] || 0);
+  return `
+    <span class="nm">${esc(a)}</span>
+    <span class="ctl">
+      <button type="button" class="tg" aria-pressed="${on}" data-toggle="${esc(a)}">${on ? 'Me describo ✓' : 'Me describo'}</button>
+      <span class="step">
+        <button type="button" data-step="-1" data-a="${esc(a)}" aria-label="Quitar una persona para ${esc(a)}">−</button>
+        <span data-count="${esc(a)}">${o} de ${J.n}</span>
+        <button type="button" data-step="1" data-a="${esc(a)}" aria-label="Añadir una persona para ${esc(a)}">+</button>
+      </span>
+      ${custom ? `<button type="button" class="del" data-remove="${esc(a)}" aria-label="Quitar el rasgo ${esc(a)}">×</button>` : ''}
+    </span>`;
+}
+
+function buildJohariList(){
+  $('jlist').innerHTML = allAdj().map((a, i) => {
+    const custom = i >= ADJ_BASE.length;
+    return `<div class="jrow" data-row="${esc(a)}">${rowHTML(a, custom)}</div>`;
+  }).join('');
+}
+
+function refreshCounts(){
+  allAdj().forEach(a => {
+    const el = document.querySelector('[data-count="'+CSS.escape(a)+'"]');
+    if (el) el.textContent = cap(J.others[a] || 0) + ' de ' + J.n;
+  });
+}
+
+function johariQuadrants(){
+  const q = {libre:[], ciega:[], oculta:[]};
+  allAdj().forEach(a => {
+    const s = !!J.self[a], o = cap(J.others[a] || 0);
+    if (s && o > 0) q.libre.push({a, o});
+    else if (!s && o > 0) q.ciega.push({a, o});
+    else if (s && o === 0) q.oculta.push({a});
+  });
+  return q;
+}
+
+function buildJohariGrid(){
+  const q = johariQuadrants();
+  const chips = (arr, withCount) => arr.length
+    ? '<ul>' + arr.map(x => '<li>' + esc(x.a) + (withCount ? '<em>· ' + x.o + '</em>' : '') + '</li>').join('') + '</ul>'
+    : '<small>Todavía ninguno.</small>';
+  $('jgrid').innerHTML =
+    '<div class="jq libre"><h3>Área libre</h3><small>Te describes así y también lo ven los demás.</small>' + chips(q.libre, true) + '</div>' +
+    '<div class="jq ciega"><h3>Área ciega</h3><small>Los demás lo ven en ti y tú no lo marcas.</small>' + chips(q.ciega, true) + '</div>' +
+    '<div class="jq oculta"><h3>Área oculta</h3><small>Lo sabes de ti, pero no lo muestras.</small>' + chips(q.oculta, false) + '</div>' +
+    '<div class="jq desc"><h3>Área desconocida</h3><small>Ni tú ni los demás lo habéis visto todavía. Anota lo que te gustaría descubrir.</small>' +
+    '<textarea id="jnotas" aria-label="Lo que me gustaría descubrir de mí">' + esc(J.notas || '') + '</textarea></div>';
+}
+
+function refreshJohari(){ refreshCounts(); buildJohariGrid(); }
+
+$('jlist').addEventListener('click', e => {
+  const t = e.target.closest('button');
+  if (!t) return;
+  if (t.dataset.toggle){
+    const a = t.dataset.toggle;
+    J.self[a] = !J.self[a];
+    t.setAttribute('aria-pressed', String(!!J.self[a]));
+    t.textContent = J.self[a] ? 'Me describo ✓' : 'Me describo';
+  } else if (t.dataset.step){
+    const a = t.dataset.a;
+    J.others[a] = cap((J.others[a] || 0) + Number(t.dataset.step));
+    refreshCounts();
+  } else if (t.dataset.remove){
+    const a = t.dataset.remove;
+    J.custom = J.custom.filter(x => x !== a);
+    delete J.self[a]; delete J.others[a];
+    buildJohariList();
+  } else return;
+  saveJ(); buildJohariGrid();
+});
+
+$('jn').addEventListener('input', e => {
+  J.n = clamp(Number(e.target.value) || 1, 1, 50);
+  Object.keys(J.others).forEach(a => J.others[a] = cap(J.others[a]));
+  saveJ(); refreshJohari();
+});
+$('jgrid').addEventListener('input', e => {
+  if (e.target.id === 'jnotas'){ J.notas = e.target.value; saveJ(); }
+});
+$('jadd').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('jnew').value.trim();
+  if (!v || J.custom.length >= 40 || allAdj().some(a => a.toLowerCase() === v.toLowerCase())) return;
+  J.custom.push(v); $('jnew').value = '';
+  saveJ(); buildJohariList(); buildJohariGrid();
+});
+$('jreset').addEventListener('click', () => {
+  J.self = {}; J.others = {}; J.notas = '';
+  saveJ(); buildJohariList(); buildJohariGrid();
+  flash($('jstatus'), 'Respuestas borradas. Los rasgos propios se mantienen.');
+});
+$('jexport').addEventListener('click', () => {
+  const q = johariQuadrants();
+  const L = ['VENTANA DE JOHARI', 'Personas que han respondido: ' + J.n, ''];
+  const block = (title, arr, withCount) => {
+    L.push(title);
+    if (!arr.length) L.push('  - (ninguno)');
+    arr.forEach(x => L.push('  - ' + x.a + (withCount ? ' (' + x.o + ' de ' + J.n + ')' : '')));
+    L.push('');
+  };
+  block('ÁREA LIBRE', q.libre, true);
+  block('ÁREA CIEGA', q.ciega, true);
+  block('ÁREA OCULTA', q.oculta, false);
+  L.push('ÁREA DESCONOCIDA', '  ' + (J.notas || '(sin escribir)'));
+  downloadTxt('ventana_johari.txt', L);
+  flash($('jstatus'), 'Archivo de texto descargado.');
+});
+$('jprint').addEventListener('click', () => window.print());
+
+/* ================= ARRANQUE ================= */
+drawWheel(); updateSummary(); buildAreas();
+buildDafo();
+$('jn').value = J.n;
+buildJohariList(); buildJohariGrid();
+})();
+</script>
+</body>
+</html>
